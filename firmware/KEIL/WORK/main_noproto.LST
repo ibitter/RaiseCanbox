@@ -1,0 +1,484 @@
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE MAIN_NOPROTO
+OBJECT MODULE PLACED IN main_noproto.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe main_noproto.c
+
+line level    source
+
+   1          /**
+   2           * STC8H1K17 倒车雷达协议转换盒 — 睿志诚(0x2E)协议版
+   3           *
+   4           * 功能：
+   5           *   软件UART接收雷达模块数据 (9600bps, AA...55协议)
+   6           *   转换为0x2E协议帧发送给安卓车机 (38400bps)
+   7           *   中值滤波 + 距离分级蜂鸣器报警
+   8           *
+   9           * 协议输出给安卓车机:
+  10           *   0x2E 0x22 0x04 D0 D1 D2 D3 CKSUM  (后雷达, 50ms间隔)
+  11           *   0x2E 0x24 0x01 ST CKSUM           (倒车状态, 变化时发送)
+  12           *
+  13           * 时钟：内部IRC 24MHz
+  14           * 封装：TSSOP20
+  15           */
+  16          
+  17          #include "stc8h.h"
+  18          #include "config.h"
+  19          #include "protocol.h"
+  20          
+  21          // ================== 全局变量 ==================
+  22          RadarData g_radar;
+  23          volatile u8  g_reverse = 0;
+  24          volatile u16 g_tick10ms = 0;
+  25          
+  26          // UART接收缓冲
+  27          static u8 rxBuf[32];
+  28          static u8 rxPos = 0;
+  29          
+  30          // 滤波缓冲
+  31          static u16 filterBuf[SENSOR_MAX][FILTER_WINDOW];
+  32          static u8  filterIdx[SENSOR_MAX];
+  33          static u8  filterCnt[SENSOR_MAX];
+  34          
+  35          // 上一次发送/蜂鸣器的tick值
+  36          static u16 lastSendTick = 0;
+  37          static u16 lastBuzzerTick = 0;
+  38          static u8  prev_reverse = 0;
+  39          
+  40          // 蜂鸣器状态
+  41          static u8  buzzerState = 0;
+  42          static u8  buzzerToggleCnt = 0;
+  43          
+  44          // ================== 函数声明 ==================
+  45          void System_Init(void);
+  46          void Timer2_Init_Radar(void);
+  47          void Timer0_Init(void);
+  48          void SoftUART_SendByte(u8 dat);
+  49          void SendToCar(void);
+  50          void BuzzerProcess(void);
+  51          void ParseRadarFrame(unsigned char *buf, unsigned char len);
+  52          u16  MedianFilter(u8 ch, u16 val);
+  53          unsigned char Protocol_Checksum(unsigned char *data, unsigned char len);
+*** ERROR C141 IN LINE 53 OF main_noproto.c: syntax error near ',', expected '<id>'
+  54          void Protocol_BuildRear(unsigned char *buf, unsigned int *dist_cm);
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 2   
+
+  55          void Protocol_BuildStatus(unsigned char *buf, unsigned char reverse);
+  56          
+  57          // ================== 主函数 ==================
+  58          void main(void)
+  59          {
+  60   1          u8 i;
+  61   1      
+  62   1          System_Init();
+  63   1      
+  64   1          // 初始化
+  65   1          for (i = 0; i < SENSOR_MAX; i++) {
+  66   2              g_radar.distances[i] = 0xFFFF;
+  67   2              filterCnt[i] = 0;
+  68   2              filterIdx[i] = 0;
+  69   2          }
+  70   1          g_radar.flags = 0;
+  71   1      
+  72   1          // LED闪烁3次表示启动完成
+  73   1          for (i = 0; i < 3; i++) {
+  74   2              volatile u32 d;
+  75   2              PIN_LED = 0;
+  76   2              for (d = 0; d < 200000; d++);
+  77   2              PIN_LED = 1;
+  78   2              for (d = 0; d < 200000; d++);
+  79   2          }
+  80   1      
+  81   1          EA = 1;  // 全局中断使能
+  82   1      
+  83   1          // 主循环
+  84   1          while (1)
+  85   1          {
+  86   2              u16 tick = g_tick10ms;
+  87   2      
+  88   2              // ── 每50ms发送一帧给车机 ──
+  89   2              if ((u16)(tick - lastSendTick) >= (OUTPUT_INTERVAL_MS / 10)) {
+  90   3                  lastSendTick = tick;
+  91   3      
+  92   3                  if (g_reverse) {
+  93   4                      SendToCar();     // 发送后雷达帧(0x22)
+  94   4                  }
+  95   3      
+  96   3                  // 倒车状态变化 → 立即发送状态帧(0x24)
+  97   3                  if (g_reverse != prev_reverse) {
+  98   4                      u8 status_frame[PROTO_STAT_LEN];
+  99   4                      prev_reverse = g_reverse;
+ 100   4                      Protocol_BuildStatus(status_frame, g_reverse);
+ 101   4                      for (i = 0; i < PROTO_STAT_LEN; i++) {
+ 102   5                          SoftUART_SendByte(status_frame[i]);
+ 103   5                      }
+ 104   4                  }
+ 105   3      
+ 106   3                  // LED指示: 倒车时常亮, 非倒车时灭
+ 107   3                  PIN_LED = g_reverse ? 0 : 1;
+ 108   3              }
+ 109   2      
+ 110   2              // ── 蜂鸣器处理 (50ms粒度) ──
+ 111   2              if ((u16)(tick - lastBuzzerTick) >= (OUTPUT_INTERVAL_MS / 10)) {
+ 112   3                  lastBuzzerTick = tick;
+ 113   3                  BuzzerProcess();
+ 114   3              }
+ 115   2      
+ 116   2              // IDLE省电 (可选项)
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 3   
+
+ 117   2              // PCON |= 0x01;
+ 118   2              // _nop_(); _nop_();
+ 119   2          }
+ 120   1      }
+ 121          
+ 122          // ================== 系统初始化 ==================
+ 123          void System_Init(void)
+ 124          {
+ 125   1          EA = 0;
+ 126   1      
+ 127   1          // GPIO配置 (TSSOP20封装)
+ 128   1          // Pin13 P3.4      = 雷达RX (准双向输入, 默认)
+ 129   1          // Pin14 P3.5      = 雷达TX (推挽, 可选)
+ 130   1          // Pin6  P1.7      = 车机串口TX (推挽)
+ 131   1          // Pin15 P3.6      = LED输出 (推挽)
+ 132   1          // Pin1  P1.2      = 蜂鸣器输出 (推挽)
+ 133   1          // 其他引脚默认准双向
+ 134   1      
+ 135   1          P3M1 = 0x00; P3M0 = 0x62;  // P3.5/雷达TX + P3.6/LED 推挽
+ 136   1          P5M1 = 0x00; P5M0 = 0x00;  // P5全部准双向
+ 137   1          P1M1 = 0x00; P1M0 = 0x84;  // P1.7/车机TX + P1.2/蜂鸣器 推挽
+ 138   1      
+ 139   1          // 初始电平
+ 140   1          PIN_CAR_TX = 1;    // 软件串口空闲高电平
+ 141   1          PIN_LED = 1;       // LED熄灭
+ 142   1          PIN_BUZZER = 0;    // 蜂鸣器静音
+ 143   1          PIN_RADAR_TX = 1;  // 雷达TX空闲
+ 144   1      
+ 145   1          // 初始化外设
+ 146   1          Timer2_Init_Radar();  // 软件UART接收雷达数据 (9600bps)
+ 147   1          Timer0_Init();
+ 148   1      
+ 149   1          prev_reverse = 0;
+ 150   1          buzzerState = 0;
+ 151   1          buzzerToggleCnt = 0;
+ 152   1      }
+ 153          
+ 154          // ================== 软件UART初始化 (Timer2, 接收雷达数据) ==================
+ 155          // P3.4 (Pin13) 软件UART RX, 9600bps, 3x过采样
+ 156          // Timer2 中断频率 = 9600 × 3 = 28800 Hz
+ 157          // FOSC=24MHz, 12T模式: 机器周期=0.5μs
+ 158          // 9600bps → 3x过采样 = 28800Hz
+ 159          // 重载值 = 65536 - 24000000/12/28800 ≈ 65536 - 69 = 65467 (0xFFBB)
+ 160          
+ 161          #define SWR_OVERSAMPLE  3
+ 162          #define SWR_START_SAMP  4
+ 163          
+ 164          static u8 swr_state;
+ 165          static u8 swr_byte;
+ 166          static u8 swr_bits;
+ 167          static u8 swr_scnt;
+ 168          
+ 169          void Timer2_Init_Radar(void)
+ 170          {
+ 171   1          // T2_CT=0(定时器模式), UART_M0x6=0(UART/12分频)
+ 172   1          // T2x12保持默认0 → Timer2 = 12T模式
+ 173   1          AUXR &= ~0x28;
+ 174   1          TH2 = 0xFF;
+ 175   1          TL2 = 0xBB;            // 重载值 65467 ≈ 28800Hz
+ 176   1          SET_ET2();             // 使能Timer2中断
+ 177   1          AUXR |= 0x10;          // T2R=1 启动
+ 178   1      
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 4   
+
+ 179   1          swr_state = 0;
+ 180   1      }
+ 181          
+ 182          // ================== Timer2中断 = 软件UART接收雷达帧 ==================
+ 183          void Timer2_ISR(void) interrupt TIMER2_VECT
+ 184          {
+ 185   1          u8 sample = PIN_RADAR_RX;
+ 186   1      
+ 187   1          switch (swr_state) {
+ 188   2          case 0:     // IDLE — 等待起始位下降沿
+ 189   2              if (sample == 0) {
+ 190   3                  swr_state = 1;
+ 191   3                  swr_scnt = 0;
+ 192   3              }
+ 193   2              break;
+ 194   2      
+ 195   2          case 1:     // START — 移位到数据位中点
+ 196   2              if (++swr_scnt >= SWR_START_SAMP) {
+ 197   3                  swr_scnt = 0;
+ 198   3                  swr_bits = 0;
+ 199   3                  swr_byte = 0;
+ 200   3                  swr_state = 2;
+ 201   3              }
+ 202   2              break;
+ 203   2      
+ 204   2          case 2:     // DATA — 采样8个数据位
+ 205   2              if (++swr_scnt >= SWR_OVERSAMPLE) {
+ 206   3                  swr_scnt = 0;
+ 207   3                  if (sample) swr_byte |= (u8)(1 << swr_bits);
+ 208   3                  if (++swr_bits >= 8) {
+ 209   4                      swr_state = 3;
+ 210   4                  }
+ 211   3              }
+ 212   2              break;
+ 213   2      
+ 214   2          case 3:     // STOP — 确认停止位后存入缓冲
+ 215   2              if (++swr_scnt >= SWR_OVERSAMPLE) {
+ 216   3                  swr_scnt = 0;
+ 217   3                  rxBuf[rxPos++] = swr_byte;
+ 218   3                  if (rxPos >= sizeof(rxBuf)) rxPos = 0;
+ 219   3      
+ 220   3                  // ---- 帧解析 ----
+ 221   3                  if (rxPos == 1 && swr_byte != 0xAA) {
+ 222   4                      rxPos = 0;
+ 223   4                  } else if (rxPos >= 3) {
+ 224   4                      u8 len = rxBuf[1];
+ 225   4                      if (len < 6 || len > 23) {
+ 226   5                          rxPos = 0;
+ 227   5                      } else if (rxPos >= len) {
+ 228   5                          if (rxBuf[len - 1] == 0x55) {
+ 229   6                              u8 ck = 0, j;
+ 230   6                              for (j = 1; j < len - 2; j++) ck ^= rxBuf[j];
+ 231   6                              if (ck == rxBuf[len - 2]) {
+ 232   7                                  ParseRadarFrame(rxBuf, len);
+ 233   7                              }
+ 234   6                          }
+ 235   5                          rxPos = 0;
+ 236   5                      }
+ 237   4                  }
+ 238   3      
+ 239   3                  swr_state = 0;
+ 240   3              }
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 5   
+
+ 241   2              break;
+ 242   2          }
+ 243   1      }
+ 244          
+ 245          // ================== 解析雷达帧 ==================
+ 246          void ParseRadarFrame(unsigned char *buf, unsigned char len)
+ 247          {
+ 248   1          // ─────────────────────────────────
+             -────────────────────────
+ 249   1          // 输入协议: AA...55 格式 (雷达模块 → STC8H)
+ 250   1          //
+ 251   1          // 格式A(8探头): AA 14 D1~D8 CK 55 → len=20
+ 252   1          // 格式B(带FLAGS): AA 15 F D1~D8 CK 55 → len=21
+ 253   1          // 格式C(6探头): AA 10 D1~D6 CK 55  → len=16
+ 254   1          // 格式D(4探头): AA 0C D1~D4 CK 55  → len=12
+ 255   1          //
+ 256   1          // 输出策略: 取后4路, 若输入<4路则全部输出
+ 257   1          // ─────────────────────────────────
+             -────────────────────────
+ 258   1      
+ 259   1          u8 offset, totalSensors, srcOffset;
+ 260   1          u8 outCount, i;
+ 261   1      
+ 262   1          if (len == 0x15) {
+ 263   2              if (buf[2] & 0x80) g_reverse = 1;
+ 264   2              totalSensors = (len - 5) / 2;
+ 265   2              offset = 3;          // 数据从buf[3]开始(跳过AA+LEN+FLAGS)
+ 266   2          } else {
+ 267   2              totalSensors = (len - 4) / 2;
+ 268   2              offset = 2;          // 数据从buf[2]开始(跳过AA+LEN)
+ 269   2          }
+ 270   1      
+ 271   1          if (totalSensors > SENSOR_MAX) totalSensors = SENSOR_MAX;
+ 272   1      
+ 273   1          outCount = (totalSensors >= 4) ? 4 : totalSensors;
+ 274   1          // 取后outCount路: 跳过前(totalSensors - outCount)路数据
+ 275   1          srcOffset = (totalSensors <= outCount) ? offset : (offset + (totalSensors - outCount) * 2);
+ 276   1      
+ 277   1          g_radar.flags = (g_reverse ? 0x80 : 0) | outCount;
+ 278   1      
+ 279   1          for (i = 0; i < outCount; i++) {
+ 280   2              u16 dist = ((u16)buf[srcOffset + i * 2] << 8) | buf[srcOffset + i * 2 + 1];
+ 281   2      
+ 282   2              if (dist == 0xFFFF || dist == 0xFFFE || dist > 400) {
+ 283   3                  g_radar.distances[i] = 0xFFFF;
+ 284   3              } else {
+ 285   3                  g_radar.distances[i] = MedianFilter(i, dist);
+ 286   3              }
+ 287   2          }
+ 288   1      
+ 289   1          // 倒车标记: FLAGS含倒车标志, 或其他格式由距离<150cm判断
+ 290   1          if (!(len == 0x15 && (buf[2] & 0x80))) {
+ 291   2              g_reverse = 0;
+ 292   2              for (i = 0; i < outCount; i++) {
+ 293   3                  if (g_radar.distances[i] < 150) {
+ 294   4                      g_reverse = 1;
+ 295   4                      break;
+ 296   4                  }
+ 297   3              }
+ 298   2          }
+ 299   1      }
+ 300          
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 6   
+
+ 301          // ================== 中值滤波 ==================
+ 302          u16 MedianFilter(u8 ch, u16 val)
+ 303          {
+ 304   1          u16 sorted[FILTER_WINDOW];
+ 305   1          u8 i, j, cnt;
+ 306   1      
+ 307   1          if (ch >= SENSOR_MAX) return val;
+ 308   1      
+ 309   1          filterBuf[ch][filterIdx[ch]] = val;
+ 310   1          filterIdx[ch] = (filterIdx[ch] + 1) % FILTER_WINDOW;
+ 311   1          if (filterCnt[ch] < FILTER_WINDOW) filterCnt[ch]++;
+*** ERROR C187 IN LINE 311 OF main_noproto.c: not an lvalue
+ 312   1      
+ 313   1          cnt = filterCnt[ch];
+ 314   1          for (i = 0; i < cnt; i++) sorted[i] = filterBuf[ch][i];
+ 315   1      
+ 316   1          for (i = 0; i < cnt - 1; i++) {
+ 317   2              for (j = 0; j < cnt - 1 - i; j++) {
+ 318   3                  if (sorted[j] > sorted[j + 1]) {
+ 319   4                      u16 t = sorted[j];
+ 320   4                      sorted[j] = sorted[j + 1];
+ 321   4                      sorted[j + 1] = t;
+ 322   4                  }
+ 323   3              }
+ 324   2          }
+ 325   1          return sorted[cnt / 2];
+ 326   1      }
+ 327          
+ 328          // ================== Timer0初始化 (10ms基准) ==================
+ 329          void Timer0_Init(void)
+ 330          {
+ 331   1          // 24MHz / 12 = 2MHz
+ 332   1          // 10ms = 20000个计数
+ 333   1          // 重载值 = 65536 - 20000 = 45536 (0xB1E0)
+ 334   1      
+ 335   1          TMOD &= 0xF0;
+ 336   1          TMOD |= 0x01;       // Timer0 16位模式
+ 337   1          TH0 = 0xB1;
+ 338   1          TL0 = 0xE0;
+ 339   1          ET0 = 1;
+ 340   1          TR0 = 1;
+ 341   1      }
+ 342          
+ 343          void Timer0_ISR(void) interrupt TIMER0_VECT
+ 344          {
+ 345   1          TH0 = 0xB1;
+ 346   1          TL0 = 0xE0;
+ 347   1          g_tick10ms++;
+ 348   1      }
+ 349          
+ 350          // ================== 软件串口发送字节 (38400bps) ==================
+ 351          // FOSC=24MHz, 12T模式: 机器周期=0.5μs
+ 352          // 38400bps → 1bit ≈ 26μs ≈ 52个机器周期
+ 353          // 延时循环校准值:
+ 354          //   for(t=0; t<17; t++);  ≈ 26μs
+ 355          
+ 356          void SoftUART_SendByte(u8 dat)
+ 357          {
+ 358   1          u8 i;
+ 359   1          u8 t;
+ 360   1      
+ 361   1          // 起始位 (低)
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 7   
+
+ 362   1          PIN_CAR_TX = 0;
+ 363   1          for (t = 0; t < 17; t++);
+ 364   1      
+ 365   1          // 8位数据 (LSB first)
+ 366   1          for (i = 0; i < 8; i++) {
+ 367   2              if (dat & 0x01)
+ 368   2                  PIN_CAR_TX = 1;
+ 369   2              else
+ 370   2                  PIN_CAR_TX = 0;
+ 371   2              dat >>= 1;
+ 372   2              for (t = 0; t < 17; t++);
+ 373   2          }
+ 374   1      
+ 375   1          // 停止位 (高)
+ 376   1          PIN_CAR_TX = 1;
+ 377   1          for (t = 0; t < 17; t++);
+ 378   1      }
+ 379          
+ 380          // ================== 发送数据帧给车机 (0x2E协议) ==================
+ 381          void SendToCar(void)
+ 382          {
+ 383   1          u8 frame[PROTO_REAR_LEN];
+ 384   1          u8 i;
+ 385   1          u16 dist[4];
+ 386   1      
+ 387   1          for (i = 0; i < 4; i++) {
+ 388   2              dist[i] = g_radar.distances[i];
+ 389   2          }
+ 390   1      
+ 391   1          Protocol_BuildRear(frame, dist);
+ 392   1      
+ 393   1          for (i = 0; i < PROTO_REAR_LEN; i++) {
+ 394   2              SoftUART_SendByte(frame[i]);
+ 395   2          }
+ 396   1      }
+ 397          
+ 398          // ================== 蜂鸣器处理 ==================
+ 399          // 根据最近障碍物距离调整蜂鸣频率:
+ 400          //   >150cm → 静音
+ 401          //   100~150cm → 500ms周期 (慢嘀)
+ 402          //   60~100cm  → 250ms周期
+ 403          //   30~60cm   → 100ms周期 (快嘀)
+ 404          //   <30cm     → 连续鸣叫
+ 405          void BuzzerProcess(void)
+ 406          {
+ 407   1          u8 i, n;
+ 408   1          u16 minDist = 0xFFFF;
+ 409   1          u8 toggleTicks = 0;  // 0=静音, 255=连续响
+ 410   1      
+ 411   1          if (!g_reverse) {
+ 412   2              PIN_BUZZER = 0;
+ 413   2              buzzerState = 0;
+ 414   2              buzzerToggleCnt = 0;
+ 415   2              return;
+ 416   2          }
+ 417   1      
+ 418   1          n = g_radar.flags & 0x3F;
+ 419   1          if (n == 0 || n > 4) n = 4;
+ 420   1      
+ 421   1          // 找最近有效距离
+ 422   1          for (i = 0; i < n; i++) {
+ 423   2              if (g_radar.distances[i] != 0xFFFF && g_radar.distances[i] < minDist) {
+C51 COMPILER V9.60.0.0   MAIN_NOPROTO                                                      06/09/2026 16:09:54 PAGE 8   
+
+ 424   3                  minDist = g_radar.distances[i];
+ 425   3              }
+ 426   2          }
+ 427   1      
+ 428   1          // 根据距离确定蜂鸣周期 (单位: 50ms tick)
+ 429   1          if (minDist == 0xFFFF || minDist > 150) {
+ 430   2              // 无障碍或很远 → 静音
+ 431   2              PIN_BUZZER = 0;
+ 432   2              buzzerToggleCnt = 0;
+ 433   2              return;
+ 434   2          }
+ 435   1      
+ 436   1          if (minDist <= 30) {
+ 437   2              // 连续鸣叫
+ 438   2              PIN_BUZZER = 1;
+ 439   2              return;
+ 440   2          }
+ 441   1      
+ 442   1          if (minDist <= 60) {
+ 443   2              toggleTicks = 1;   // 50ms响/50ms停 = 100ms周期 → 快嘀
+ 444   2          } else if (minDist <= 100) {
+ 445   2              toggleTicks = 2;   // 100ms响/100ms停 ≈ 200ms周期
+ 446   2          } else {
+ 447   2              toggleTicks = 5;   // 250ms响/250ms停 = 500ms周期 → 慢嘀
+ 448   2          }
+ 449   1      
+ 450   1          // 蜂鸣器翻转逻辑
+ 451   1          if (++buzzerToggleCnt >= toggleTicks) {
+ 452   2              buzzerToggleCnt = 0;
+ 453   2              PIN_BUZZER = !PIN_BUZZER;
+ 454   2          }
+ 455   1      }
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  2 ERROR(S)

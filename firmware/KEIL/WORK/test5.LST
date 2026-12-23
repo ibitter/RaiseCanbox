@@ -1,0 +1,16 @@
+C51 COMPILER V9.60.0.0   TEST5                                                             06/09/2026 16:03:47 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST5
+OBJECT MODULE PLACED IN test5.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe test5.c
+
+line level    source
+
+   1          typedef unsigned char u8;  
+   2          typedef unsigned int u16;  
+   3          u8 Protocol_Checksum(u8 *data, u8 len);  
+*** ERROR C141 IN LINE 3 OF test5.c: syntax error near ',', expected '<id>'
+   4          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

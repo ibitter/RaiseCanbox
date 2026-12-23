@@ -1,0 +1,15 @@
+C51 COMPILER V9.60.0.0   TEST25                                                            06/09/2026 16:05:51 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST25
+OBJECT MODULE PLACED IN test25.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe test25.c
+
+line level    source
+
+   1          u8 foo(u8 a, u8 b);  
+*** ERROR C129 IN LINE 1 OF test25.c: missing ';' before 'foo'
+   2          void main(void) {}  
+   3          unsigned char bar(unsigned char a);  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

@@ -1,0 +1,19 @@
+C51 COMPILER V9.60.0.0   T_MIN                                                             06/09/2026 16:06:45 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_MIN
+OBJECT MODULE PLACED IN t_min.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_min.c
+
+line level    source
+
+   1          typedef unsigned char u8;  
+   2          typedef unsigned int u16;  
+   3          u8 Protocol_ScaleDistance(u16 distance_cm);  
+   4          void Protocol_BuildRear(unsigned char *buf, unsigned int *dist_cm);  
+   5          void Protocol_BuildStatus(unsigned char *buf, unsigned char reverse);  
+   6          unsigned char Protocol_Checksum(unsigned char *data, unsigned char len);  
+*** ERROR C141 IN LINE 6 OF t_min.c: syntax error near ',', expected '<id>'
+   7          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

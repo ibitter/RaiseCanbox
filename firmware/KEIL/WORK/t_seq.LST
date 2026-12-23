@@ -1,0 +1,29 @@
+C51 COMPILER V9.60.0.0   T_SEQ                                                             06/09/2026 16:10:53 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_SEQ
+OBJECT MODULE PLACED IN t_seq.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_seq.c
+
+line level    source
+
+   1          typedef unsigned char u8;  
+   2          typedef unsigned int u16;  
+   3          void f1(unsigned char *a, unsigned char b);  
+   4          u16 f2(u8 c, u16 d);  
+   5          unsigned char f3(unsigned char *e, unsigned char f);  
+   6          void main(void) {}  
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =      1    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

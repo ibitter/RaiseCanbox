@@ -1,0 +1,18 @@
+C51 COMPILER V9.60.0.0   T_B                                                               06/09/2026 16:11:42 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_B
+OBJECT MODULE PLACED IN t_b.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_b.c
+
+line level    source
+
+   1          typedef unsigned char u8;  
+   2          typedef unsigned int u16;  
+   3          void f1(unsigned char *a, unsigned char b);  
+   4          u16 f2(u8 c, u16 d);  
+   5          unsigned char f3(unsigned char *data, unsigned char len);  
+*** ERROR C141 IN LINE 5 OF t_b.c: syntax error near ',', expected '<id>'
+   6          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

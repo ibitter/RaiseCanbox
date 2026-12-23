@@ -1,0 +1,15 @@
+C51 COMPILER V9.60.0.0   T_INCLUDE                                                         06/09/2026 16:06:19 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_INCLUDE
+OBJECT MODULE PLACED IN t_include.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_include.c
+
+line level    source
+
+   1          #include "config.h"  
+   2          #include "protocol.h"  
+*** ERROR C141 IN LINE 29 OF protocol.h: syntax error near ',', expected '<id>'
+   3          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

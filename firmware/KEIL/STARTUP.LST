@@ -1,0 +1,126 @@
+A51 MACRO ASSEMBLER  STARTUP                                                              06/10/2026 11:42:28 PAGE     1
+
+
+MACRO ASSEMBLER A51 V8.2.7.0
+OBJECT MODULE PLACED IN E:\STC8H1~1\firmware\KEIL\STARTUP.OBJ
+ASSEMBLER INVOKED BY: D:\Keil_v5\C51\BIN\A51.EXE E:\STC8H1~1\firmware\KEIL\STARTUP.A51
+
+LOC  OBJ            LINE     SOURCE
+
+                       1     ;------------------------------------------------------------------------------
+                       2     ; STARTUP.A51:  STC8H1K17 启动代码 (Keil C51)
+                       3     ;
+                       4     ; 功能：
+                       5     ;   - 清零 IDATA (内部RAM 0x00~0xFF)
+                       6     ;   - 清零 XDATA (扩展RAM 0x0000~0x03FF, STC8H1K17 共1024B)
+                       7     ;   - 重定位堆栈指针到 IDATA 顶部
+                       8     ;   - 跳转到 main()
+                       9     ;------------------------------------------------------------------------------
+                      10     
+                      11     $nomod51 
+                      12     
+                      13     ;------------------------------------------------------------------------------
+                      14     ; 标准8051寄存器地址
+                      15     ;------------------------------------------------------------------------------
+  00B8                16     IP      DATA    0B8H
+  00A8                17     IE      DATA    0A8H
+  0089                18     TMOD    DATA    089H
+  0088                19     TCON    DATA    088H
+  008E                20     AUXR    DATA    08EH
+  0087                21     PCON    DATA    087H
+  0081                22     SP      DATA    081H
+  0083                23     DPH     DATA    083H
+  0082                24     DPL     DATA    082H
+                      25     
+                      26     ;------------------------------------------------------------------------------
+                      27     ; 用户定义
+                      28     ;------------------------------------------------------------------------------
+                      29     ; <使用内部RAM最大值256B，堆栈放在IDATA>
+  0080                30     IDATALEN     EQU     80H         ; IDATA 清零长度 (128B, 0x00~0x7F)
+                      31                                  ; 0x80~0xFF 保留给堆栈/寄存器
+                      32     
+  0400                33     XDATALEN     EQU     0400H       ; XDATA 清零长度 (1024B = 0x0000~0x03FF)
+  0000                34     XDATASTART   EQU     0           ; XDATA 起始地址
+                      35     
+                      36     ;------------------------------------------------------------------------------
+                      37     ; 复位向量
+                      38     ;------------------------------------------------------------------------------
+----                  39                 CSEG    AT 0
+0000 020000   F       40                 LJMP    STARTUP
+                      41     
+                      42     ;------------------------------------------------------------------------------
+                      43     ; 启动代码入口
+                      44     ;------------------------------------------------------------------------------
+                      45     ?C_STARTUP  SEGMENT  CODE
+----                  46                 RSEG    ?C_STARTUP
+                      47     
+0000                  48     STARTUP:
+                      49     
+                      50     ; 关闭所有中断
+0000 75A800           51                 MOV     IE, #00H
+                      52     
+                      53     ; ---- 清零 IDATA ----
+                      54     IF IDATALEN > 0
+0003 787F             55                 MOV     R0, #IDATALEN - 1
+0005 E4               56                 CLR     A
+0006                  57     IDATALOOP:
+0006 F6               58                 MOV     @R0, A
+A51 MACRO ASSEMBLER  STARTUP                                                              06/10/2026 11:42:28 PAGE     2
+
+0007 D8FD             59                 DJNZ    R0, IDATALOOP
+                      60     ENDIF
+                      61     
+                      62     ; ---- 清零 XDATA ----
+                      63     IF XDATALEN > 0
+0009 900000           64                 MOV     DPTR, #XDATASTART
+000C 7F00             65                 MOV     R7, #LOW (XDATALEN)
+000E 7E04             66                 MOV     R6, #HIGH (XDATALEN)
+0010 E4               67                 CLR     A
+0011                  68     XDATALOOP:
+0011 F0               69                 MOVX    @DPTR, A
+0012 A3               70                 INC     DPTR
+0013 DFFC             71                 DJNZ    R7, XDATALOOP
+0015 DEFA             72                 DJNZ    R6, XDATALOOP
+                      73     ENDIF
+                      74     
+                      75     ; ---- 设置堆栈指针到 IDATA 顶部 ----
+0017 7581DF           76                 MOV     SP, #0DFH      ; SP = 0xDF, 堆栈区间 0xE0~0xFF (32B)
+                      77                                        ; 0x80~0xDF 留给寄存器分组和变量
+                      78     
+                      79     ; ---- 使能扩展RAM访问 (AUXR bit1 = 0, 默认) ----
+001A 758E00           80                 MOV     AUXR, #00H
+                      81     
+                      82     ; ---- 跳转到 main() ----
+001D 020000   F       83                 LJMP    ?C_STARTUP     ; Keil 自动生成调用 main 的代码
+                      84     
+                      85                 END
+A51 MACRO ASSEMBLER  STARTUP                                                              06/10/2026 11:42:28 PAGE     3
+
+SYMBOL TABLE LISTING
+------ ----- -------
+
+
+N A M E             T Y P E  V A L U E   ATTRIBUTES
+
+?C_STARTUP . . . .  C SEG    0020H       REL=UNIT
+AUXR . . . . . . .  D ADDR   008EH   A   
+DPH. . . . . . . .  D ADDR   0083H   A   
+DPL. . . . . . . .  D ADDR   0082H   A   
+IDATALEN . . . . .  N NUMB   0080H   A   
+IDATALOOP. . . . .  C ADDR   0006H   R   SEG=?C_STARTUP
+IE . . . . . . . .  D ADDR   00A8H   A   
+IP . . . . . . . .  D ADDR   00B8H   A   
+PCON . . . . . . .  D ADDR   0087H   A   
+SP . . . . . . . .  D ADDR   0081H   A   
+STARTUP. . . . . .  C ADDR   0000H   R   SEG=?C_STARTUP
+TCON . . . . . . .  D ADDR   0088H   A   
+TMOD . . . . . . .  D ADDR   0089H   A   
+XDATALEN . . . . .  N NUMB   0400H   A   
+XDATALOOP. . . . .  C ADDR   0011H   R   SEG=?C_STARTUP
+XDATASTART . . . .  N NUMB   0000H   A   
+
+
+REGISTER BANK(S) USED: 0 
+
+
+ASSEMBLY COMPLETE.  0 WARNING(S), 0 ERROR(S)

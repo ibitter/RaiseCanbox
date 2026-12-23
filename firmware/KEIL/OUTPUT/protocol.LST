@@ -1,0 +1,86 @@
+C51 COMPILER V9.60.0.0   PROTOCOL                                                          06/10/2026 11:42:27 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE PROTOCOL
+OBJECT MODULE PLACED IN E:\STC8H1~1\firmware\src\protocol.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe E:\STC8H1~1\firmware\src\protocol.c
+
+line level    source
+
+   1          /**
+   2           * protocol.c — 睿志诚(0x2E)协议封装
+   3           *
+   4           * 输出协议格式:
+   5           *   0x2E func len [data...] checksum
+   6           *   checksum = 0xFF - (func + len + data[0] + ... + data[n-1])
+   7           */
+   8          
+   9          #include "protocol.h"
+  10          
+  11          unsigned char Protocol_Checksum(unsigned char *ptr, unsigned char len)
+  12          {
+  13   1          u8 sum = 0;
+  14   1          while (len--) sum += *ptr++;
+  15   1          return 0xFF - sum;
+  16   1      }
+  17          
+  18          u8 Protocol_ScaleDistance(u16 distance_cm)
+  19          {
+  20   1          u8 val;
+  21   1      
+  22   1          if (distance_cm == 0xFFFF || distance_cm == 0xFFFE || distance_cm > 400)
+  23   1              return 0x00;   // 无效
+  24   1      
+  25   1          if (distance_cm <= 30)
+  26   1              return 11;     // 最近
+  27   1          if (distance_cm >= 150)
+  28   1              return 1;      // 安全/远
+  29   1      
+  30   1          // 线性映射: 30cm→11, 150cm→1
+  31   1          // val = 11 - (d-30)*10 / 120
+  32   1          val = 11 - (u8)((u16)(distance_cm - 30) * 10 / 120);
+  33   1          if (val < 1)  val = 1;
+  34   1          if (val > 11) val = 11;
+  35   1          return val;
+  36   1      }
+  37          
+  38          void Protocol_BuildRear(unsigned char *buf, unsigned int *dist_cm)
+  39          {
+  40   1          u8 i;
+  41   1      
+  42   1          buf[0] = PROTO_HEADER;       // 0x2E
+  43   1          buf[1] = PROTO_FUNC_REAR;    // 0x22
+  44   1          buf[2] = 0x04;               // 数据长度4字节
+  45   1      
+  46   1          for (i = 0; i < 4; i++) {
+  47   2              buf[3 + i] = Protocol_ScaleDistance(dist_cm[i]);
+  48   2          }
+  49   1      
+  50   1          // 校验和为 func+len+4路data 的和取反
+  51   1          buf[7] = Protocol_Checksum(buf + 1, 6);
+  52   1      }
+  53          
+  54          void Protocol_BuildStatus(unsigned char *buf, unsigned char reverse)
+  55          {
+C51 COMPILER V9.60.0.0   PROTOCOL                                                          06/10/2026 11:42:27 PAGE 2   
+
+  56   1          buf[0] = PROTO_HEADER;       // 0x2E
+  57   1          buf[1] = PROTO_FUNC_STAT;    // 0x24
+  58   1          buf[2] = 0x01;               // 数据长度1字节
+  59   1          buf[3] = reverse ? 0x01 : 0x00;
+  60   1          buf[4] = Protocol_Checksum(buf + 1, 3);
+  61   1      }
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    349    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----      13
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

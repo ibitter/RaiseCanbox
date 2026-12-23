@@ -1,0 +1,25 @@
+C51 COMPILER V9.60.0.0   T_NODATA                                                          06/09/2026 16:11:55 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_NODATA
+OBJECT MODULE PLACED IN t_nodata.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_nodata.c
+
+line level    source
+
+   1          void f(unsigned char *buf, unsigned char len);  
+   2          void main(void) {}  
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =      1    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

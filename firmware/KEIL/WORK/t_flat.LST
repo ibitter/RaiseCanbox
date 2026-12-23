@@ -1,0 +1,44 @@
+C51 COMPILER V9.60.0.0   T_FLAT                                                            06/09/2026 16:06:38 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_FLAT
+OBJECT MODULE PLACED IN t_flat.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_flat.c
+
+line level    source
+
+   1          #ifndef _PROTOCOL_H_
+   2          #define _PROTOCOL_H_
+   3          
+   4          #include "config.h"
+   5          
+   6          /**
+   7           * 距离cm → 协议值 (1~11, 1=最远/安全, 11=最近/危险)
+   8           * 返回0x00表示无效
+   9           */
+  10          u8 Protocol_ScaleDistance(u16 distance_cm);
+  11          
+  12          /**
+  13           * 构建后雷达数据帧
+  14           * buf 至少8字节: [2E 22 04 D0 D1 D2 D3 CK]
+  15           * dist_cm 为4路距离(cm), 0xFFFF表示无效
+  16           */
+  17          void Protocol_BuildRear(unsigned char *buf, unsigned int *dist_cm);
+  18          
+  19          /**
+  20           * 构建倒车状态帧
+  21           * buf 至少5字节: [2E 24 01 ST CK]
+  22           * reverse: 1=倒挡, 0=非倒挡
+  23           */
+  24          void Protocol_BuildStatus(unsigned char *buf, unsigned char reverse);
+  25          
+  26          /**
+  27           * 计算校验和: 0xFF - sum(data[0..len-1])
+  28           */
+  29          unsigned char Protocol_Checksum(unsigned char *data, unsigned char len);
+*** ERROR C141 IN LINE 29 OF t_flat.c: syntax error near ',', expected '<id>'
+  30          
+  31          #endif
+  32          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

@@ -1,0 +1,15 @@
+C51 COMPILER V9.60.0.0   TEST2                                                             06/09/2026 16:03:34 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST2
+OBJECT MODULE PLACED IN test2.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe test2.c
+
+line level    source
+
+   1          typedef unsigned char u8;  
+   2          void foo(u8 data, u8 len);  
+*** ERROR C141 IN LINE 2 OF test2.c: syntax error near ',', expected '<id>'
+   3          void main(void) { u8 x = 0; }  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

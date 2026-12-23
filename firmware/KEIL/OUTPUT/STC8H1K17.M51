@@ -1,0 +1,192 @@
+BL51 BANKED LINKER/LOCATER V6.22.2.0                                                    06/10/2026  11:42:30  PAGE 1
+
+
+BL51 BANKED LINKER/LOCATER V6.22.2.0, INVOKED BY:
+D:\KEIL_V5\C51\BIN\BL51.EXE E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\MAIN.OBJ, E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\PROTOCOL.OBJ, E:
+>> \STC8H1~1\FIRMWARE\KEIL\OUTPUT\STARTUP.OBJ TO E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\STC8H1K17.OMF RAMSIZE (256) XDATA (0X4
+>> 00)
+
+
+MEMORY MODEL: SMALL
+
+
+INPUT MODULES INCLUDED:
+  E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\MAIN.OBJ (MAIN)
+  E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\PROTOCOL.OBJ (PROTOCOL)
+  E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\STARTUP.OBJ (STARTUP)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C_STARTUP)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?CLDPTR)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?CLDOPTR)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?CSTPTR)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?CSTOPTR)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?IMUL)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?UIDIV)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?ILDOPTR)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?ULDIV)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?ULCMP)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?OFFXADD)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C?LIMUL)
+  D:\KEIL_V5\C51\LIB\C51S.LIB (?C_INIT)
+
+
+LINK MAP OF MODULE:  E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\STC8H1K17.OMF (MAIN)
+
+
+            TYPE    BASE      LENGTH    RELOCATION   SEGMENT NAME
+            -----------------------------------------------------
+
+            * * * * * * *   D A T A   M E M O R Y   * * * * * * *
+            REG     0000H     0008H     ABSOLUTE     "REG BANK 0"
+            DATA    0008H     003FH     UNIT         _DATA_GROUP_
+            DATA    0047H     0033H     UNIT         ?DT?MAIN
+            IDATA   007AH     0001H     UNIT         ?STACK
+
+            * * * * * * *  X D A T A   M E M O R Y  * * * * * * *
+                    0000H     0400H                  *** GAP ***
+            XDATA   0400H     0070H     UNIT         ?XD?MAIN
+
+            * * * * * * *   C O D E   M E M O R Y   * * * * * * *
+            CODE    0000H     0003H     ABSOLUTE     
+* OVERLAP * CODE    0000H     0003H     ABSOLUTE     
+                    0003H     0008H                  *** GAP ***
+            CODE    000BH     0003H     ABSOLUTE     
+            CODE    000EH     0050H     UNIT         ?PR?SENDTOCAR?MAIN
+                    005EH     0005H                  *** GAP ***
+            CODE    0063H     0003H     ABSOLUTE     
+            CODE    0066H     0231H     UNIT         ?C?LIB_CODE
+            CODE    0297H     017DH     UNIT         ?PR?TIMER2_ISR?MAIN
+            CODE    0414H     0158H     UNIT         ?PR?MAIN?MAIN
+            CODE    056CH     0154H     UNIT         ?PR?_PARSERADARFRAME?MAIN
+            CODE    06C0H     010BH     UNIT         ?PR?_MEDIANFILTER?MAIN
+            CODE    07CBH     0097H     UNIT         ?PR?BUZZERPROCESS?MAIN
+BL51 BANKED LINKER/LOCATER V6.22.2.0                                                  06/10/2026  11:42:30  PAGE 2
+
+
+            CODE    0862H     008CH     UNIT         ?C_C51STARTUP
+            CODE    08EEH     007EH     UNIT         ?PR?_PROTOCOL_BUILDREAR?PROTOCOL
+            CODE    096CH     0066H     UNIT         ?PR?_PROTOCOL_SCALEDISTANCE?PROTOCOL
+            CODE    09D2H     0050H     UNIT         ?PR?_PROTOCOL_BUILDSTATUS?PROTOCOL
+            CODE    0A22H     004FH     UNIT         ?PR?_SOFTUART_SENDBYTE?MAIN
+            CODE    0A71H     0048H     UNIT         ?PR?SYSTEM_INIT?MAIN
+            CODE    0AB9H     003DH     UNIT         ?PR?_ADC_READ?MAIN
+            CODE    0AF6H     002AH     UNIT         ?PR?VOLTAGE_PROCESS?MAIN
+            CODE    0B20H     0029H     UNIT         ?PR?_PROTOCOL_CHECKSUM?PROTOCOL
+            CODE    0B49H     0023H     UNIT         ?C_INITSEG
+            CODE    0B6CH     0020H     UNIT         ?C_STARTUP
+            CODE    0B8CH     0013H     UNIT         ?PR?TIMER2_INIT_RADAR?MAIN
+            CODE    0B9FH     0013H     UNIT         ?PR?TIMER0_ISR?MAIN
+            CODE    0BB2H     0011H     UNIT         ?PR?TIMER0_INIT?MAIN
+
+
+
+OVERLAY MAP OF MODULE:   E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\STC8H1K17.OMF (MAIN)
+
+
+SEGMENT                                        DATA_GROUP 
+  +--> CALLED SEGMENT                        START    LENGTH
+------------------------------------------------------------
+?PR?TIMER2_ISR?MAIN                          0008H    0003H
+  +--> ?PR?_PARSERADARFRAME?MAIN
+
+?PR?_PARSERADARFRAME?MAIN                    000BH    000BH
+  +--> ?PR?_MEDIANFILTER?MAIN
+
+?PR?_MEDIANFILTER?MAIN                       0016H    000FH
+
+*** NEW ROOT ***************************************************
+
+?C_C51STARTUP                                -----    -----
+  +--> ?PR?MAIN?MAIN
+  +--> ?C_INITSEG
+
+?PR?MAIN?MAIN                                0025H    0008H
+  +--> ?PR?SYSTEM_INIT?MAIN
+  +--> ?PR?SENDTOCAR?MAIN
+  +--> ?PR?_PROTOCOL_BUILDSTATUS?PROTOCOL
+  +--> ?PR?_SOFTUART_SENDBYTE?MAIN
+  +--> ?PR?BUZZERPROCESS?MAIN
+  +--> ?PR?VOLTAGE_PROCESS?MAIN
+
+?PR?SYSTEM_INIT?MAIN                         002DH    0002H
+  +--> ?PR?TIMER2_INIT_RADAR?MAIN
+  +--> ?PR?TIMER0_INIT?MAIN
+
+?PR?SENDTOCAR?MAIN                           002DH    0010H
+  +--> ?PR?_PROTOCOL_BUILDREAR?PROTOCOL
+  +--> ?PR?_SOFTUART_SENDBYTE?MAIN
+
+?PR?_PROTOCOL_BUILDREAR?PROTOCOL             003DH    0007H
+  +--> ?PR?_PROTOCOL_SCALEDISTANCE?PROTOCOL
+  +--> ?PR?_PROTOCOL_CHECKSUM?PROTOCOL
+
+BL51 BANKED LINKER/LOCATER V6.22.2.0                                                  06/10/2026  11:42:30  PAGE 3
+
+
+?PR?_PROTOCOL_CHECKSUM?PROTOCOL              0044H    0003H
+
+?PR?_PROTOCOL_BUILDSTATUS?PROTOCOL           002DH    0003H
+  +--> ?PR?_PROTOCOL_CHECKSUM?PROTOCOL
+
+?PR?VOLTAGE_PROCESS?MAIN                     002DH    0004H
+  +--> ?PR?_ADC_READ?MAIN
+
+
+
+SYMBOL TABLE OF MODULE:  E:\STC8H1~1\FIRMWARE\KEIL\OUTPUT\STC8H1K17.OMF (MAIN)
+
+  VALUE           TYPE          NAME
+  ----------------------------------
+
+  -------         MODULE        ?C?CLDPTR
+  C:0066H         PUBLIC        ?C?CLDPTR
+  -------         ENDMOD        ?C?CLDPTR
+
+  -------         MODULE        ?C?CLDOPTR
+  C:007FH         PUBLIC        ?C?CLDOPTR
+  -------         ENDMOD        ?C?CLDOPTR
+
+  -------         MODULE        ?C?CSTPTR
+  C:00ACH         PUBLIC        ?C?CSTPTR
+  -------         ENDMOD        ?C?CSTPTR
+
+  -------         MODULE        ?C?CSTOPTR
+  C:00BEH         PUBLIC        ?C?CSTOPTR
+  -------         ENDMOD        ?C?CSTOPTR
+
+  -------         MODULE        ?C?IMUL
+  C:00E0H         PUBLIC        ?C?IMUL
+  -------         ENDMOD        ?C?IMUL
+
+  -------         MODULE        ?C?UIDIV
+  C:00F2H         PUBLIC        ?C?UIDIV
+  -------         ENDMOD        ?C?UIDIV
+
+  -------         MODULE        ?C?ILDOPTR
+  C:0147H         PUBLIC        ?C?ILDOPTR
+  -------         ENDMOD        ?C?ILDOPTR
+
+  -------         MODULE        ?C?ULDIV
+  C:01BBH         PUBLIC        ?C?ULDIV
+  -------         ENDMOD        ?C?ULDIV
+
+  -------         MODULE        ?C?ULCMP
+  C:024DH         PUBLIC        ?C?ULCMP
+  -------         ENDMOD        ?C?ULCMP
+
+  -------         MODULE        ?C?OFFXADD
+  C:025EH         PUBLIC        ?C?OFFXADD
+  -------         ENDMOD        ?C?OFFXADD
+
+  -------         MODULE        ?C?LIMUL
+  C:026AH         PUBLIC        ?C?LIMUL
+BL51 BANKED LINKER/LOCATER V6.22.2.0                                                  06/10/2026  11:42:30  PAGE 4
+
+
+  -------         ENDMOD        ?C?LIMUL
+
+*** WARNING L5: CODE SPACE MEMORY OVERLAP
+    FROM:    0000H
+    TO:      0002H
+
+Program Size: data=123.0 xdata=112 code=3001
+LINK/LOCATE RUN COMPLETE.  1 WARNING(S),  0 ERROR(S)

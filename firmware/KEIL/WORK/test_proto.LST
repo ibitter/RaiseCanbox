@@ -1,0 +1,16 @@
+C51 COMPILER V9.60.0.0   TEST_PROTO                                                        06/09/2026 16:03:17 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST_PROTO
+OBJECT MODULE PLACED IN test_proto.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe test_proto.c
+
+line level    source
+
+   1          #include "stc8h.h"  
+   2          #include "config.h"  
+   3          #include "protocol.h"  
+*** ERROR C141 IN LINE 29 OF protocol.h: syntax error near ',', expected '<id>'
+   4          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

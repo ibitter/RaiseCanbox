@@ -1,0 +1,23 @@
+C51 COMPILER V9.60.0.0   T_ALL                                                             06/09/2026 16:11:14 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_ALL
+OBJECT MODULE PLACED IN t_all.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_all.c
+
+line level    source
+
+   1          typedef unsigned char u8;  
+   2          typedef unsigned int u16;  
+   3          typedef unsigned long u32;  
+   4          volatile u8 g_reverse;  
+   5          volatile u16 g_tick10ms;  
+   6          static u8 rxBuf[32];  
+   7          static u8 rxPos;  
+   8          void ParseRadarFrame(unsigned char *buf, unsigned char len);  
+   9          u16 MedianFilter(u8 ch, u16 val);  
+  10          unsigned char Protocol_Checksum(unsigned char *data, unsigned char len);  
+*** ERROR C141 IN LINE 10 OF t_all.c: syntax error near ',', expected '<id>'
+  11          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)

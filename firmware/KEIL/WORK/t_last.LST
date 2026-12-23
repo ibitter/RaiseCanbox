@@ -1,0 +1,22 @@
+C51 COMPILER V9.60.0.0   T_LAST                                                            06/09/2026 16:07:03 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE T_LAST
+OBJECT MODULE PLACED IN t_last.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe t_last.c
+
+line level    source
+
+   1          typedef unsigned char u8;  
+   2          u8 foo(unsigned char *d, unsigned char l);  
+   3          void main(void) {}  
+   4          u8 Protocol_ScaleDistance(u16 distance_cm);  
+*** ERROR C141 IN LINE 4 OF t_last.c: syntax error near 'distance_cm', expected ')'
+   5          void Protocol_BuildRear(unsigned char *buf, unsigned int *dist_cm);  
+   6          void Protocol_BuildStatus(unsigned char *buf, unsigned char reverse);  
+   7          unsigned char Protocol_Checksum(unsigned char *data, unsigned char len);  
+*** ERROR C141 IN LINE 7 OF t_last.c: syntax error near ',', expected '<id>'
+   8          void main(void) {}  
+*** ERROR C237 IN LINE 8 OF t_last.c: 'main': function already has a body
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  3 ERROR(S)

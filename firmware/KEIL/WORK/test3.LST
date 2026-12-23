@@ -1,0 +1,14 @@
+C51 COMPILER V9.60.0.0   TEST3                                                             06/09/2026 15:59:36 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST3
+OBJECT MODULE PLACED IN test3.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe test3.c
+
+line level    source
+
+   1          sfr AUXR = 0x8E; sbit T0x12 = AUXR  7; void main(void) {}  
+*** ERROR C146 IN LINE 1 OF test3.c: 'AUXR': invalid base address
+*** ERROR C141 IN LINE 1 OF test3.c: syntax error near '7', expected ';'
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  2 ERROR(S)

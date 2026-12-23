@@ -1,0 +1,14 @@
+C51 COMPILER V9.60.0.0   TEST17                                                            06/09/2026 16:05:29 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE TEST17
+OBJECT MODULE PLACED IN test17.OBJ
+COMPILER INVOKED BY: D:\Keil_v5\C51\BIN\C51.exe test17.c
+
+line level    source
+
+   1          void foo(char *data, char len);  
+*** ERROR C141 IN LINE 1 OF test17.c: syntax error near ',', expected '<id>'
+   2          void main(void) {}  
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  1 ERROR(S)
